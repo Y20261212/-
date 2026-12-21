@@ -37,12 +37,13 @@ function make(alternate=false){
   let counts=people.map(()=>0),wcounts=people.map(()=>0),weekdayCounts=Array.from({length:7},()=>people.map(()=>0)),out={},yesterday=[];let ok=true;
   for(let d=1;d<=n;d++){
    if(!work.includes(d)){out[d]=[];yesterday=[];continue}
-   let weekend=[0,6].includes(new Date(y,m-1,d).getDay())||hol.has(m+'-'+d);
+   let wd=new Date(y,m-1,d).getDay();
+   let weekend=[0,6].includes(wd)||hol.has(m+'-'+d);
    let opts=eligible[d].filter(i=>$('consec').value==='yes'||!yesterday.includes(i));
    if(opts.length<need){ok=false;break}
    let combos=[];function comb(a,from){if(a.length===need){combos.push([...a]);return}for(let j=from;j<opts.length;j++)comb([...a,opts[j]],j+1)}comb([],0);
-   combos.sort((a,b)=>{let score=x=>x.reduce((v,i)=>{let target=weekdayTargets[w][i],before=weekdayCounts[w][i]-target,after=before+1;return v+counts[i]*1.5+(after*after-before*before)*5+(weekend&&$('balance').value==='yes'?wcounts[i]*2:0)+Math.random()*0.35},0);return score(a)-score(b)});
-   let chosen=combos[0];out[d]=chosen;chosen.forEach(i=>{counts[i]++;weekdayCounts[w][i]++;if(weekend)wcounts[i]++});yesterday=chosen;
+   combos.sort((a,b)=>{let score=x=>x.reduce((v,i)=>{let target=weekdayTargets[wd][i],before=weekdayCounts[wd][i]-target,after=before+1;return v+counts[i]*1.5+(after*after-before*before)*5+(weekend&&$('balance').value==='yes'?wcounts[i]*2:0)+Math.random()*0.35},0);return score(a)-score(b)});
+   let chosen=combos[0];out[d]=chosen;chosen.forEach(i=>{counts[i]++;weekdayCounts[wd][i]++;if(weekend)wcounts[i]++});yesterday=chosen;
   }
   if(!ok)continue;let sig=signature(out,n);if(alternate&&sig===oldSig)continue;
   let av=counts.reduce((a,b)=>a+b,0)/Math.max(1,counts.length),wav=wcounts.reduce((a,b)=>a+b,0)/Math.max(1,wcounts.length);
