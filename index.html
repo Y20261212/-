@@ -42,13 +42,13 @@ function make(alternate=false){
    let opts=eligible[d].filter(i=>$('consec').value==='yes'||!yesterday.includes(i));
    if(opts.length<need){ok=false;break}
    let combos=[];function comb(a,from){if(a.length===need){combos.push([...a]);return}for(let j=from;j<opts.length;j++)comb([...a,opts[j]],j+1)}comb([],0);
-   combos.sort((a,b)=>{let score=x=>x.reduce((v,i)=>{let target=weekdayTargets[wd][i],before=weekdayCounts[wd][i]-target,after=before+1;return v+counts[i]*1.5+(after*after-before*before)*5+(weekend&&$('balance').value==='yes'?wcounts[i]*2:0)+Math.random()*0.35},0);return score(a)-score(b)});
+   combos.sort((a,b)=>{let score=x=>x.reduce((v,i)=>{let target=weekdayTargets[wd][i],before=weekdayCounts[wd][i]-target,after=before+1;let repeated=(out[d-7]||[]).includes(i);return v+counts[i]*1.5+(after*after-before*before)*5+(weekend&&$('balance').value==='yes'?wcounts[i]*2:0)+(repeated?30:0)+Math.random()*0.35},0);return score(a)-score(b)});
    let chosen=combos[0];out[d]=chosen;chosen.forEach(i=>{counts[i]++;weekdayCounts[wd][i]++;if(weekend)wcounts[i]++});yesterday=chosen;
   }
   if(!ok)continue;let sig=signature(out,n);if(alternate&&sig===oldSig)continue;
   let av=counts.reduce((a,b)=>a+b,0)/Math.max(1,counts.length),wav=wcounts.reduce((a,b)=>a+b,0)/Math.max(1,wcounts.length);
   let weekdayScore=weekdayCounts.reduce((sum,row,wd)=>sum+row.reduce((v,x,i)=>v+(x-weekdayTargets[wd][i])**2/Math.max(1,weekdayTargets[wd][i]),0),0);
-  let score=counts.reduce((v,x)=>v+(x-av)**2,0)*2+weekdayScore*8+($('balance').value==='yes'?wcounts.reduce((v,x)=>v+(x-wav)**2,0)*5:0);
+  let weeklyRepeat=0;for(let d of work){let prevWeek=out[d-7]||[];weeklyRepeat+=((out[d]||[]).filter(i=>prevWeek.includes(i))).length;}let score=counts.reduce((v,x)=>v+(x-av)**2,0)*2+weekdayScore*8+weeklyRepeat*30+($('balance').value==='yes'?wcounts.reduce((v,x)=>v+(x-wav)**2,0)*5:0);
   if(score<bs){bs=score;best={out,counts,wcounts}}
  }
  if(!best){$('status').textContent=alternate?'別の組み合わせを作れませんでした。条件が厳しいか、現在のシフト以外の案がない可能性があります。':'連日勤務なし等の条件を満たす割当ができません。希望休や固定休みを調整してください。';return}
