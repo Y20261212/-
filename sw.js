@@ -1,4 +1,4 @@
-// Service Worker：古いキャッシュを使わず、通常の通信で読み込む
+// 古いキャッシュを削除するService Worker
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -6,6 +6,8 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    self.clients.claim()
+    caches.keys()
+      .then(keys => Promise.all(keys.map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
 });
