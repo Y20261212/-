@@ -151,26 +151,25 @@ const cal=$('cal');
 cal.addEventListener('contextmenu',e=>{if(e.target.closest('[data-staff]'))e.preventDefault()});
 cal.addEventListener('dragstart',e=>{if(e.target.closest('[data-staff]'))e.preventDefault()});
 cal.addEventListener('pointerdown',e=>{
- let tag=e.target.closest('[data-staff]');if(!tag||(e.pointerType==='mouse'&&e.button!==0))return;
- let from=+tag.dataset.fromday,staff=+tag.dataset.staff;
- pressOrigin={x:e.clientX,y:e.clientY,tag,pointerId:e.pointerId,pointerType:e.pointerType};
- lastPointer={x:e.clientX,y:e.clientY,pointerId:e.pointerId};
- // マウスはクリックを妨げず、一定距離動いたときだけドラッグを開始する。
- // タッチは長押しでドラッグを開始する。
- if(e.pointerType!=='mouse')pressTimer=setTimeout(()=>{dragState={from,staff,pointerId:e.pointerId};suppressCalendarClick=true;tag.classList.add('dragging');if(navigator.vibrate)navigator.vibrate(25)},420);
+ let tag=e.target.closest('[data-staff]');if(!tag||e.pointerType==='mouse'&&e.button!==0)return;
+ e.preventDefault();let from=+tag.dataset.fromday,staff=+tag.dataset.staff;
+ pressOrigin={x:e.clientX,y:e.clientY,tag,pointerId:e.pointerId};lastPointer={x:e.clientX,y:e.clientY,pointerId:e.pointerId};
+ // マウスはそのままドラッグ開始、タッチは誤操作防止のため長押しで開始
+ if(e.pointerType==='mouse'){dragState={from,staff,pointerId:e.pointerId,pending:true}}
+ else pressTimer=setTimeout(()=>{dragState={from,staff,pointerId:e.pointerId,pending:false};suppressCalendarClick=true;tag.classList.add('dragging');if(navigator.vibrate)navigator.vibrate(25)},420);
 });
 document.addEventListener('pointermove',e=>{
- if(!pressOrigin&&!pressTimer&&!dragState)return;
+ if(!pressTimer&&!dragState)return;
  if(pressOrigin&&e.pointerId!==pressOrigin.pointerId)return;
  lastPointer={x:e.clientX,y:e.clientY,pointerId:e.pointerId};
- if(pressOrigin&&pressOrigin.pointerType==='mouse'&&!dragState){let dx=e.clientX-pressOrigin.x,dy=e.clientY-pressOrigin.y;if(Math.hypot(dx,dy)>8){let tag=pressOrigin.tag;dragState={from:+tag.dataset.fromday,staff:+tag.dataset.staff,pointerId:e.pointerId};suppressCalendarClick=true;tag.classList.add('dragging')}}
- if(pressTimer&&pressOrigin&&pressOrigin.pointerType!=='mouse'){let dx=e.clientX-pressOrigin.x,dy=e.clientY-pressOrigin.y;if(Math.hypot(dx,dy)>48){clearTimeout(pressTimer);pressTimer=null;pressOrigin=null;return}}
- if(dragState){e.preventDefault();document.querySelectorAll('.cell.dragover').forEach(x=>x.classList.remove('dragover'));let target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-day]');if(target)target.classList.add('dragover')}
+ if(pressTimer&&pressOrigin){let dx=e.clientX-pressOrigin.x,dy=e.clientY-pressOrigin.y;if(Math.hypot(dx,dy)>48){clearTimeout(pressTimer);pressTimer=null;pressOrigin=null;return}}
+ if(dragState?.pending){let dx=e.clientX-pressOrigin.x,dy=e.clientY-pressOrigin.y;if(Math.hypot(dx,dy)>6){dragState.pending=false;suppressCalendarClick=true;pressOrigin=null;dragState.tag?.classList.add('dragging')}}
+ if(dragState&&!dragState.pending){e.preventDefault();document.querySelectorAll('.cell.dragover').forEach(x=>x.classList.remove('dragover'));let target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-day]');if(target)target.classList.add('dragover')}
 },{passive:false});
 function finishDrag(e){
  if(pressOrigin&&e.pointerId!==undefined&&e.pointerId!==pressOrigin.pointerId)return;
  if(pressTimer){clearTimeout(pressTimer);pressTimer=null}pressOrigin=null;
- if(!dragState){return}
+ if(!dragState||dragState.pending){dragState=null;setTimeout(()=>{suppressCalendarClick=false},0);return}
  e.preventDefault();let x=e.clientX??lastPointer?.x,y=e.clientY??lastPointer?.y;let hit=Number.isFinite(x)&&Number.isFinite(y)?document.elementFromPoint(x,y):null,target=hit?.closest('[data-day]')||null,targetTag=hit?.closest('[data-staff]')||null,to=target?+target.dataset.day:0;
  document.querySelectorAll('.cell.dragover,.person.dragging').forEach(el=>el.classList.remove('dragover','dragging'));
  let {from,staff}=dragState;dragState=null;setTimeout(()=>{suppressCalendarClick=false},0);
